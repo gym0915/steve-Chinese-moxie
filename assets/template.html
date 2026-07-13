@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>看拼音写词语</title>
+<style>
+  :root{--ink:#1a1a1a;--grid:#d94b4b;--muted:#888;--accent:#c0392b;--pinyin:#1a1a1a;--pinyin-size:15px;--tian-gap:2px;}
+  *{box-sizing:border-box;}
+  body{font-family:"Kaiti SC","KaiTi","STKaiti","Songti SC","SimSun",serif;color:var(--ink);margin:0;background:#f4f4f4;}
+  .page{width:210mm;min-height:297mm;margin:12px auto;background:#fff;padding:16mm 12mm;box-shadow:0 2px 12px rgba(0,0,0,.12);}
+  .meta{display:flex;justify-content:space-between;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:8px 4px;font-size:15px;margin-bottom:22px;}
+  .meta span{white-space:nowrap;}
+  .sec-title{font-size:17px;font-weight:bold;margin:0 0 18px;padding-left:10px;border-left:5px solid var(--accent);letter-spacing:2px;}
+  .sec-title small{font-weight:normal;color:var(--muted);font-size:13px;margin-left:8px;letter-spacing:0;}
+  .group-title{font-size:14px;font-weight:bold;margin:5px 0 3px;color:var(--ink);}
+  .word-grid{display:grid;grid-template-columns:repeat(6,1fr);row-gap:8px;column-gap:8px;justify-items:center;}
+  .idiom-grid{display:grid;grid-template-columns:repeat(3,1fr);row-gap:8px;column-gap:8px;justify-items:center;}
+  .word{position:relative;}.chars{display:flex;justify-content:center;gap:var(--tian-gap);}.char{display:flex;flex-direction:column;align-items:center;}
+  .py{height:18px;line-height:18px;font-family:Arial,"PingFang SC",sans-serif;font-size:var(--pinyin-size);color:var(--pinyin);width:46px;text-align:center;}
+  .tian{width:46px;height:46px;border:1.4px solid var(--grid);position:relative;}
+  .tian::before,.tian::after{content:"";position:absolute;}
+  .tian::before{left:50%;top:0;bottom:0;width:1px;background:repeating-linear-gradient(var(--grid) 0 4px,transparent 4px 8px);opacity:.6;}
+  .tian::after{top:50%;left:0;right:0;height:1px;background:repeating-linear-gradient(90deg,var(--grid) 0 4px,transparent 4px 8px);opacity:.6;}
+  @media print{body{background:#fff;}.page{margin:0;box-shadow:none;width:auto;min-height:auto;padding:12mm;}@page{size:A4 portrait;margin:0;}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="meta"><span>姓名：____________</span><span>班级：__________</span><span>日期：______月______日</span><span>得分：__________</span></div>
+  <div class="sec-title">看拼音写词语<small>共{{COUNT}}题</small></div>
+  <div class="word-grid">{{WORDS}}</div>
+</div>
+</body>
+</html>
