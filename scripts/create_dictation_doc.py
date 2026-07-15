@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create an A4 five-column pinyin + Tian-grid DOCX from explicit JSON input."""
+"""Create an A4 adaptive-column pinyin + Tian-grid DOCX from JSON input."""
 
 from __future__ import annotations
 
@@ -56,6 +56,7 @@ ACCENT = TEMPLATE_CONTRACT["accent_color"]
 MUTED = TEMPLATE_CONTRACT["muted_color"]
 PINYIN_COLOR = TEMPLATE_CONTRACT["pinyin_color"]
 PINYIN_PT = math.ceil(TEMPLATE_CONTRACT["pinyin_px"] * 0.75 * 2) / 2
+LONG_PINYIN_PT = min(PINYIN_PT, 10.0)
 TIAN_DXA = TEMPLATE_CONTRACT["tian_px"] * 15
 TIAN_GAP_DXA = TEMPLATE_CONTRACT["tian_gap_px"] * 15
 FONT_CN = "Arial Unicode MS"
@@ -111,6 +112,14 @@ def group_items(items: Sequence[dict]) -> tuple[list[dict], list[dict]]:
     words = [item for item in items if len(item["text"]) != 4]
     idioms = [item for item in items if len(item["text"]) == 4]
     return words, idioms
+
+
+def group_words_by_length(items: Sequence[dict]) -> list[list[dict]]:
+    """Group ordinary words by character count while preserving bucket order."""
+    buckets = {}
+    for item in items:
+        buckets.setdefault(len(item["text"]), []).append(item)
+    return [buckets[length] for length in sorted(buckets)]
 
 
 def _font(run, name=FONT_CN, size=Pt(10.5), color=INK, bold=False):
@@ -258,7 +267,8 @@ def _add_word(cell, item):
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(1)
         p.paragraph_format.line_spacing = 1
-        _font(p.add_run(syllable), name="Arial", size=Pt(PINYIN_PT), color=PINYIN_COLOR)
+        pinyin_size = LONG_PINYIN_PT if len(syllable) >= 6 else PINYIN_PT
+        _font(p.add_run(syllable), name="Arial", size=Pt(pinyin_size), color=PINYIN_COLOR)
         _add_tian(inner.cell(1, column), TIAN_DXA)
         if index:
             for row_index in range(2):
@@ -326,15 +336,12 @@ def _chunk(items: Sequence[dict], size: int) -> list[list[dict]]:
 def _content_rows(items: Sequence[dict]) -> list[tuple[str, int, list[dict]]]:
     words, idioms = group_items(items)
     rows = []
-    groups = (
-        ("词语", words, TEMPLATE_CONTRACT["word_columns"]),
-        ("成语", idioms, TEMPLATE_CONTRACT["idiom_columns"]),
-    )
-    for label, group, preferred_columns in groups:
-        if not group:
-            continue
-        columns = columns_for_items(group, preferred_columns)
-        rows.extend((label, columns, row) for row in _chunk(group, columns))
+    for group in group_words_by_length(words):
+        columns = columns_for_items(group, TEMPLATE_CONTRACT["word_columns"])
+        rows.extend(("词语", columns, row) for row in _chunk(group, columns))
+    if idioms:
+        columns = columns_for_items(idioms, TEMPLATE_CONTRACT["idiom_columns"])
+        rows.extend(("成语", columns, row) for row in _chunk(idioms, columns))
     return rows
 
 
@@ -403,6 +410,7 @@ def create_document(items: Sequence[dict], output: str | Path) -> Path:
                 doc.add_page_break()
             _add_header_images(doc, len(items), Path(tmp))
             group_start = 0
+            shown_label = None
             while group_start < len(page_rows):
                 label = page_rows[group_start][0]
                 columns = page_rows[group_start][1]
@@ -413,7 +421,9 @@ def create_document(items: Sequence[dict], output: str | Path) -> Path:
                     and page_rows[group_end][1] == columns
                 ):
                     group_end += 1
-                _add_group_label(doc, label, Path(tmp))
+                if label != shown_label:
+                    _add_group_label(doc, label, Path(tmp))
+                    shown_label = label
                 _add_group_table(
                     doc,
                     [row for _, _, row in page_rows[group_start:group_end]],

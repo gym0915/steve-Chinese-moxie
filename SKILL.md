@@ -14,13 +14,14 @@ Create vocabulary dictation sheets only. Convert each supplied Chinese word into
 ## Source integrity
 
 - Use only material explicitly supplied by the user in text or images.
-- Never add, infer, rewrite, correct, split, merge, or reorder source words.
+- Never add, infer, rewrite, correct, split, or merge source words.
+- Reorder only for the required length-based layout: ordinary words are grouped by Hanzi count, and four-character idioms are placed last. Preserve the supplied relative order inside every same-length group.
 - If the user supplies no material, ask them to paste a word list or attach an image, then stop. Do not create an example list.
 - Do not display Hanzi answers in the student document.
 
 ## Extract input
 
-For pasted text, preserve the supplied order inside each content group. Place ordinary words first and four-character idioms or fixed phrases in a separate final section, without changing the relative order inside either section.
+For pasted text, group ordinary words by Hanzi count before layout, with two-character words before three-character words. Place four-character idioms or fixed phrases in a separate final section. Preserve the supplied relative order inside every same-length group.
 
 For images:
 
@@ -56,10 +57,12 @@ Create a UTF-8 JSON payload:
    - no page title or subtitle;
    - top fields for name, class, date, and score;
    - “看拼音写词语” plus exact item count;
-   - up to six columns per row for ordinary words;
+   - group ordinary words by Hanzi count before pagination; never mix two-character and three-character words in one row;
+   - six columns per row for two-character words;
+   - four columns per row for three-character words;
    - three columns per row for four-character idioms or fixed phrases;
-   - automatically reduce the ordinary-word column count when longer words would not fit at the full grid size;
-   - ordinary words first, followed by a separate idiom section;
+   - for other ordinary-word lengths, use the maximum column count that preserves the full grid size;
+   - print all ordinary-word length groups first in ascending character count, followed by a separate idiom section;
    - black 15 px pinyin, with 17 px reserved as a print-test fallback;
    - 46 px Tian grids with 2 px gaps between adjacent character grids;
    - red Tian grids with dashed center lines;
@@ -70,10 +73,12 @@ Create a UTF-8 JSON payload:
 
 Render the DOCX with the canonical renderer required by `documents:documents`. Inspect every page at 100% and confirm:
 
-- exact item count and stable relative order inside the word and idiom groups;
+- exact item count and layout order: two-character words, then three-character words, then four-character idioms;
+- stable relative order inside every same-length group;
 - one grid per Hanzi and one pinyin syllable per grid;
 - no Hanzi answers or extra words;
 - no clipping, overlap, broken words, or stray borders;
-- printable A4 adaptive-column layout, with six-column short words and three-column idioms when content permits.
+- no row mixes words with different Hanzi counts;
+- printable A4 grouped-column layout with six-column two-character words, four-column three-character words, and three-column idioms when content permits.
 
 Return only the final DOCX unless the user requests another artifact.

@@ -62,6 +62,42 @@ class DictationGeneratorTests(unittest.TestCase):
         self.assertEqual(module.columns_for_items(two_character, preferred=6), 6)
         self.assertEqual(module.columns_for_items(three_character, preferred=6), 4)
 
+    def test_content_rows_group_two_character_then_three_character_then_idioms(self):
+        module = load_module()
+        items = [
+            {"text": "桂花", "pinyin": ["guì", "huā"]},
+            {"text": "木兰花", "pinyin": ["mù", "lán", "huā"]},
+            {"text": "故乡", "pinyin": ["gù", "xiāng"]},
+            {"text": "诗词歌赋", "pinyin": ["shī", "cí", "gē", "fù"]},
+            {"text": "老婆婆", "pinyin": ["lǎo", "pó", "po"]},
+            {"text": "豺狼虎豹", "pinyin": ["chái", "láng", "hǔ", "bào"]},
+        ]
+
+        rows = module._content_rows(items)
+
+        self.assertEqual([columns for _, columns, _ in rows], [6, 4, 3])
+        self.assertEqual(
+            [item["text"] for _, _, row in rows for item in row],
+            ["桂花", "故乡", "木兰花", "老婆婆", "诗词歌赋", "豺狼虎豹"],
+        )
+
+    def test_generated_docx_uses_six_four_three_columns_for_length_groups(self):
+        module = load_module()
+        items = [
+            {"text": "桂花", "pinyin": ["guì", "huā"]},
+            {"text": "木兰花", "pinyin": ["mù", "lán", "huā"]},
+            {"text": "故乡", "pinyin": ["gù", "xiāng"]},
+            {"text": "诗词歌赋", "pinyin": ["shī", "cí", "gē", "fù"]},
+        ]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "length-grouped.docx"
+            module.create_document(items, out)
+            doc = Document(out)
+
+        self.assertEqual([len(table.columns) for table in doc.tables], [6, 4, 3])
+        self.assertEqual(len(doc.inline_shapes), 4)
+
     def test_groups_four_character_items_last_and_preserves_relative_order(self):
         module = load_module()
         items = [
